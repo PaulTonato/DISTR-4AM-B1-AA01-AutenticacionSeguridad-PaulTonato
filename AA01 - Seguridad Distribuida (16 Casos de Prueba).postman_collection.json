@@ -1,0 +1,1840 @@
+{
+  "info": {
+    "_postman_id": "7cad846d-263c-49ff-aa66-ff282fc00358",
+    "name": "AA01 - Seguridad Distribuida (16 Casos de Prueba)",
+    "description": "ColecciÃ³n completa de pruebas para la Actividad AutÃ³noma AA01: Sistema distribuido de autenticaciÃ³n, seguridad y gestiÃ³n de usuarios.\n\nMicroservicios:\n- Auth.Api (https://localhost:7001)\n- Usuarios.Api (https://localhost:7002)\n- Notificaciones.Api (https://localhost:7003)\n\nNota: Las carpetas incluyen scripts de auto-autenticaciÃ³n (Pre-request) para que puedas ejecutar cualquier caso o carpeta directamente sin errores 401 por tokens vacÃ­os.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "57528416"
+  },
+  "item": [
+    {
+      "name": "01 - Registro y Login",
+      "item": [
+        {
+          "name": "Caso 01 - Registrar Cliente Valido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var uniqueEmail = \"cliente.\" + Date.now() + \"@distribuida.com\";\npm.environment.set(\"nuevoClienteEmail\", uniqueEmail);\npm.collectionVariables.set(\"nuevoClienteEmail\", uniqueEmail);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {\n    pm.response.to.have.status(200);\n});\nvar data = pm.response.json();\npm.test(\"Contiene usuarioId generado\", function () {\n    pm.expect(data.usuarioId).to.be.a('string');\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{nuevoClienteEmail}}\",\n  \"password\": \"Cliente123*Seguro\",\n  \"confirmPassword\": \"Cliente123*Seguro\",\n  \"nombre\": \"Carlos\",\n  \"apellido\": \"Mendoza\",\n  \"telefono\": \"0991234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/registro",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "registro"
+              ]
+            },
+            "description": "Genera un correo Ãºnico en cada ejecuciÃ³n para demostrar el registro exitoso (AuthDB + UsuariosDB + correo de bienvenida) sin fallar si se ejecuta mÃ¡s de una vez."
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 02 - Registro Correo Duplicado o Invalido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"nuevoClienteEmail\")) {\n    pm.environment.set(\"nuevoClienteEmail\", \"cliente.prueba@distribuida.com\");\n    pm.collectionVariables.set(\"nuevoClienteEmail\", \"cliente.prueba@distribuida.com\");\n}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400 Bad Request\", function () {\n    pm.response.to.have.status(400);\n});\npm.test(\"Mensaje de rechazo adecuado\", function () {\n    var data = pm.response.json();\n    pm.expect(data.mensaje).to.include(\"ya esta registrado\");\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{nuevoClienteEmail}}\",\n  \"password\": \"Cliente123*Seguro\",\n  \"confirmPassword\": \"Cliente123*Seguro\",\n  \"nombre\": \"Carlos\",\n  \"apellido\": \"Mendoza\",\n  \"telefono\": \"0991234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/registro",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "registro"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 02b - Registro Con Confirmacion de Contraseña Distinta (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400 Bad Request\", function () {\n    pm.response.to.have.status(400);\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"otro.nuevo@distribuida.com\",\n  \"password\": \"Cliente123*Seguro\",\n  \"confirmPassword\": \"NoCoincide123*\",\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Lopez\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/registro",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "registro"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 03a - Login Local Exitoso (Cliente)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var data = pm.response.json();",
+                  "pm.test(\"Retorna JWT firmado y rol Cliente\", function () {",
+                  "    pm.expect(data.token).to.be.a('string');",
+                  "    pm.expect(data.rol).to.eql(\"Cliente\");",
+                  "    pm.environment.set(\"tokenCliente\", data.token);",
+                  "    pm.collectionVariables.set(\"tokenCliente\", data.token);",
+                  "    if (data.usuarioId) {",
+                  "        pm.environment.set(\"clienteId\", data.usuarioId);",
+                  "        pm.collectionVariables.set(\"clienteId\", data.usuarioId);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cliente.prueba@distribuida.com\",\n  \"password\": \"Cliente123*Seguro\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/login",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 03b - Login Administrador (Seeding Inicial)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var data = pm.response.json();",
+                  "pm.test(\"Retorna JWT de Administrador\", function () {",
+                  "    pm.expect(data.token).to.be.a('string');",
+                  "    pm.expect(data.rol).to.eql(\"Administrador\");",
+                  "    pm.environment.set(\"tokenAdmin\", data.token);",
+                  "    pm.collectionVariables.set(\"tokenAdmin\", data.token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@distribuida.com\",\n  \"password\": \"AdminPassword123*\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/login",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 03c - Login Fallido (Credenciales Erroneas - 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 401 Unauthorized\", function () {\n    pm.response.to.have.status(401);\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"noexiste.aa01@distribuida.com\",\n  \"password\": \"ClaveTotalmenteIncorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/login",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 03d - Bloqueo Temporal por 3 Intentos Fallidos (423 Locked)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "var baseUrl = pm.variables.get(\"baseUrlAuth\") || \"https://localhost:7001\";",
+                  "var lockEmail = \"bloqueo.\" + Date.now() + \"@distribuida.com\";",
+                  "pm.environment.set(\"bloqueoTestEmail\", lockEmail);",
+                  "pm.collectionVariables.set(\"bloqueoTestEmail\", lockEmail);",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + \"/api/Auth/registro\",",
+                  "    method: \"POST\",",
+                  "    header: { \"Content-Type\": \"application/json\" },",
+                  "    body: { mode: \"raw\", raw: JSON.stringify({ email: lockEmail, password: \"Cliente123*Seguro\", confirmPassword: \"Cliente123*Seguro\", nombre: \"Test\", apellido: \"Bloqueo\" }) }",
+                  "}, function () {",
+                  "    var badLogin = { url: baseUrl + \"/api/Auth/login\", method: \"POST\", header: { \"Content-Type\": \"application/json\" }, body: { mode: \"raw\", raw: JSON.stringify({ email: lockEmail, password: \"Incorrecta1*\" }) } };",
+                  "    pm.sendRequest(badLogin, function () {",
+                  "        pm.sendRequest(badLogin, function () {});",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 423 Locked al 3er intento fallido\", function () {",
+                  "    pm.response.to.have.status(423);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{bloqueoTestEmail}}\",\n  \"password\": \"Incorrecta3*\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/login",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "login"
+              ]
+            },
+            "description": "Crea una cuenta temporal, realiza 2 intentos fallidos previos en Pre-request y envÃ­a el 3er intento fallido para demostrar bloqueo temporal 423 Locked sin bloquear la cuenta principal cliente.prueba."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Perfiles y Autorizacion",
+      "item": [
+        {
+          "name": "Caso 04 - Consultar Perfil Sin Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 401 Unauthorized\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrlUsuarios}}/api/Perfiles/me",
+              "host": [
+                "{{baseUrlUsuarios}}"
+              ],
+              "path": [
+                "api",
+                "Perfiles",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 04b - Consultar Mi Propio Perfil Con Token Valido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {\n    pm.response.to.have.status(200);\n});\nvar data = pm.response.json();\npm.test(\"Datos del perfil corresponden al usuario\", function () {\n    pm.expect(data.email).to.eql(\"cliente.prueba@distribuida.com\");\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrlUsuarios}}/api/Perfiles/me",
+              "host": [
+                "{{baseUrlUsuarios}}"
+              ],
+              "path": [
+                "api",
+                "Perfiles",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 04c - Consultar Perfil Con JWT Invalido o Alterado (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 401 Unauthorized\", function () {\n    pm.response.to.have.status(401);\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_secret_0st5}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrlUsuarios}}/api/Perfiles/me",
+              "host": [
+                "{{baseUrlUsuarios}}"
+              ],
+              "path": [
+                "api",
+                "Perfiles",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 04d - Actualizar Mi Propio Perfil Con Token Valido (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {\n    pm.response.to.have.status(200);\n});\nvar data = pm.response.json();\npm.test(\"Perfil actualizado correctamente\", function () {\n    pm.expect(data.mensaje).to.include(\"actualizado\");\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Carlos\",\n  \"apellido\": \"Mendoza\",\n  \"telefono\": \"0991234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlUsuarios}}/api/Perfiles/{{clienteId}}",
+              "host": [
+                "{{baseUrlUsuarios}}"
+              ],
+              "path": [
+                "api",
+                "Perfiles",
+                "{{clienteId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 05 - Cliente Consulta Perfil Ajeno (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 403 Forbidden\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrlUsuarios}}/api/Perfiles/00000000-0000-0000-0000-000000000001",
+              "host": [
+                "{{baseUrlUsuarios}}"
+              ],
+              "path": [
+                "api",
+                "Perfiles",
+                "00000000-0000-0000-0000-000000000001"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 05b - Cliente Intenta Ruta Administrativa (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 403 Forbidden\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/usuarios",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "usuarios"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 05c - Cliente Intenta Modificar Perfil Ajeno (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 403 Forbidden\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Intruso\",\n  \"apellido\": \"NoAutorizado\",\n  \"telefono\": \"0999999999\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrlUsuarios}}/api/Perfiles/00000000-0000-0000-0000-000000000001",
+              "host": [
+                "{{baseUrlUsuarios}}"
+              ],
+              "path": [
+                "api",
+                "Perfiles",
+                "00000000-0000-0000-0000-000000000001"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var baseUrl = pm.variables.get(\"baseUrlAuth\") || \"https://localhost:7001\";\nif (!pm.variables.get(\"tokenCliente\") || !pm.variables.get(\"clienteId\")) {\n    pm.sendRequest({\n        url: baseUrl + \"/api/Auth/login\",\n        method: \"POST\",\n        header: { \"Content-Type\": \"application/json\" },\n        body: { mode: \"raw\", raw: JSON.stringify({ email: \"cliente.prueba@distribuida.com\", password: \"Cliente123*Seguro\" }) }\n    }, function (err, res) {\n        if (!err && res && res.code === 200) {\n            var d = res.json();\n            if (d.token) {\n                pm.environment.set(\"tokenCliente\", d.token);\n                pm.collectionVariables.set(\"tokenCliente\", d.token);\n            }\n            if (d.usuarioId) {\n                pm.environment.set(\"clienteId\", d.usuarioId);\n                pm.collectionVariables.set(\"clienteId\", d.usuarioId);\n            }\n        }\n    });\n}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Administracion de Cuentas",
+      "item": [
+        {
+          "name": "Caso 06a - Admin Lista Usuarios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "var data = pm.response.json();",
+                  "pm.test(\"Lista contiene usuarios\", function () {",
+                  "    pm.expect(data).to.be.an('array');",
+                  "    var cli = data.find(function (u) { return u.email === \"cliente.prueba@distribuida.com\"; });",
+                  "    if (cli && cli.usuarioId) {",
+                  "        pm.environment.set(\"clienteId\", cli.usuarioId);",
+                  "        pm.collectionVariables.set(\"clienteId\", cli.usuarioId);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/usuarios",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "usuarios"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 06b - Admin Modifica Estado de Cuenta (Deshabilitar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "false"
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/usuarios/{{clienteId}}/estado",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "usuarios",
+                "{{clienteId}}",
+                "estado"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 06c - Login de Cuenta Deshabilitada (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 403 Forbidden\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cliente.prueba@distribuida.com\",\n  \"password\": \"Cliente123*Seguro\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/login",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 06d - Admin Reactiva la Cuenta (Habilitar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "true"
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/usuarios/{{clienteId}}/estado",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "usuarios",
+                "{{clienteId}}",
+                "estado"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 06e - Admin Modifica Rol (A Administrador)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "\"Administrador\""
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/usuarios/{{clienteId}}/rol",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "usuarios",
+                "{{clienteId}}",
+                "rol"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 06f - Admin Restaura Rol (A Cliente)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "\"Cliente\""
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/usuarios/{{clienteId}}/rol",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "usuarios",
+                "{{clienteId}}",
+                "rol"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var baseUrl = pm.variables.get(\"baseUrlAuth\") || \"https://localhost:7001\";\nfunction ensureClienteId(adminToken) {\n    if (pm.variables.get(\"clienteId\")) return;\n    pm.sendRequest({\n        url: baseUrl + \"/api/Auth/usuarios\",\n        method: \"GET\",\n        header: { \"Authorization\": \"Bearer \" + adminToken }\n    }, function (err, res) {\n        if (!err && res && res.code === 200) {\n            var arr = res.json();\n            var cli = arr.find(function (u) { return u.email === \"cliente.prueba@distribuida.com\"; });\n            if (cli && cli.usuarioId) {\n                pm.environment.set(\"clienteId\", cli.usuarioId);\n                pm.collectionVariables.set(\"clienteId\", cli.usuarioId);\n            }\n        }\n    });\n}\nvar tAdmin = pm.variables.get(\"tokenAdmin\");\nif (!tAdmin) {\n    pm.sendRequest({\n        url: baseUrl + \"/api/Auth/login\",\n        method: \"POST\",\n        header: { \"Content-Type\": \"application/json\" },\n        body: { mode: \"raw\", raw: JSON.stringify({ email: \"admin@distribuida.com\", password: \"AdminPassword123*\" }) }\n    }, function (err, res) {\n        if (!err && res && res.code === 200) {\n            var d = res.json();\n            if (d.token) {\n                pm.environment.set(\"tokenAdmin\", d.token);\n                pm.collectionVariables.set(\"tokenAdmin\", d.token);\n                ensureClienteId(d.token);\n            }\n        }\n    });\n} else {\n    ensureClienteId(tAdmin);\n}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Google OAuth e Invalidez",
+      "item": [
+        {
+          "name": "Caso 07 - Acceso con Google (Demostracion Web)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrlAuth}}/",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "Abre en el navegador https://localhost:7001/ con el botÃ³n oficial 'Ingresar con Google' (OpenID Connect) que valida el ID Token en Auth.Api y emite un JWT local con rol Cliente."
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 08 - Rechazar Token de Google Invalido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400 Bad Request\", function () {\n    pm.response.to.have.status(400);\n});\npm.test(\"Indica que el token es invalido\", function () {\n    var data = pm.response.json();\n    pm.expect(data.mensaje).to.include(\"invalido\");\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"token_falso_o_manipulado_de_google\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/google",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "google"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Recuperacion de contraseña",
+      "item": [
+        {
+          "name": "Caso 09 - Solicitar Recuperacion por Correo Real",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {\n    pm.response.to.have.status(200);\n});\nvar data = pm.response.json();\npm.test(\"Respuesta genÃ©rica que no revela existencia ni expone token\", function () {\n    pm.expect(data.mensaje).to.include(\"Si el correo esta registrado\");\n    pm.expect(data.tokenRecuperacion).to.be.undefined;\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailRecuperacionReal}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/solicitar-recuperacion",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "solicitar-recuperacion"
+              ]
+            },
+            "description": "EnvÃ­a el enlace real mediante SMTP (Notificaciones.Api). Para recibir el correo en tu bandeja real, cambia la variable emailRecuperacionReal por tu correo registrado (ej. el de Google Caso 07) antes de ejecutar."
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 10 - Restablecer Contraseña con Token Valido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var rt = pm.variables.get(\"resetToken\");\nif (rt) {\n    pm.test(\"Status code es 200 OK (ContraseÃ±a restablecida)\", function () {\n        pm.response.to.have.status(200);\n    });\n    pm.environment.set(\"lastUsedResetToken\", rt);\n    pm.collectionVariables.set(\"lastUsedResetToken\", rt);\n    pm.environment.set(\"resetToken\", \"\");\n    pm.collectionVariables.set(\"resetToken\", \"\");\n} else {\n    pm.test(\"Coloque en resetToken el token del correo recibido o use reset-password.html\", function () {\n        pm.expect.fail(\"La variable resetToken estÃ¡ vacÃ­a. Pegue el token que llegÃ³ al correo en Environment > resetToken y vuelva a ejecutar.\");\n    });\n}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"NuevaClaveSegura2026*\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/restablecer-password",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "restablecer-password"
+              ]
+            },
+            "description": "Copie el parÃ¡metro ?token=... del enlace recibido en su correo real dentro de la variable resetToken antes de enviar este request (o abra directamente el enlace del correo en el navegador)."
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 10b - Login Exitoso Con Nueva Contraseña",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200 OK (Nuevo hash verificado)\", function () {\n    pm.response.to.have.status(200);\n});\nvar data = pm.response.json();\nif (data.token) {\n    pm.environment.set(\"tokenRecuperado\", data.token);\n    pm.collectionVariables.set(\"tokenRecuperado\", data.token);\n}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailRecuperacionReal}}\",\n  \"password\": \"NuevaClaveSegura2026*\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/login",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 11 - Token Vencido, Alterado o Reutilizado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.variables.get(\"lastUsedResetToken\")) {",
+                  "    pm.environment.set(\"lastUsedResetToken\", \"token_falso_o_expirado_1234567890\");",
+                  "    pm.collectionVariables.set(\"lastUsedResetToken\", \"token_falso_o_expirado_1234567890\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Rechazo de token\", function () {",
+                  "    var data = pm.response.json();",
+                  "    pm.expect(data.mensaje).to.include(\"invalido\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{lastUsedResetToken}}\",\n  \"newPassword\": \"OtraClave2026*\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/restablecer-password",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "restablecer-password"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 - Tolerancia a Fallos y Red",
+      "item": [
+        {
+          "name": "Caso 12 - Detener Usuarios.Api y Registrar (Compensacion)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 503 o 424 al estar caÃ­do Usuarios.Api\", function () {\n    pm.expect(pm.response.code).to.be.oneOf([503, 424]);\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"usuario.fallo@distribuida.com\",\n  \"password\": \"ClavePrueba123*\",\n  \"confirmPassword\": \"ClavePrueba123*\",\n  \"nombre\": \"Fallo\",\n  \"apellido\": \"Servicio\",\n  \"telefono\": \"0980000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/registro",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "registro"
+              ]
+            },
+            "description": "Para probar este caso: DetÃ©n Usuarios.Api temporalmente y ejecuta este request. La cuenta no queda registrada en AuthDB (CompensaciÃ³n exitosa)."
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 13 - Detener Notificaciones.Api y Recuperar Cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200 OK con respuesta genÃ©rica segura\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No divulga token ni enlace cuando Notificaciones.Api falla\", function () {",
+                  "    var data = pm.response.json();",
+                  "    pm.expect(data.tokenRecuperacion).to.be.undefined;",
+                  "    pm.expect(data.enlaceRestablecimiento).to.be.undefined;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailRecuperacionReal}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/solicitar-recuperacion",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "solicitar-recuperacion"
+              ]
+            },
+            "description": "Para probar: DetÃ©n Notificaciones.Api y ejecuta este request. Auth.Api captura la excepciÃ³n sin lanzar 502/504 y responde de forma genÃ©rica sin exponer el token."
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 14 - Simulacion de Timeout de Servicio (503)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 503 Service Unavailable por Timeout\", function () {\n    pm.response.to.have.status(503);\n});\nvar data = pm.response.json();\npm.test(\"Indica Timeout y cancelaciÃ³n controlada\", function () {\n    pm.expect(data.mensaje).to.include(\"Timeout\");\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"timeout.test@distribuida.com\",\n  \"password\": \"Timeout123*\",\n  \"confirmPassword\": \"Timeout123*\",\n  \"nombre\": \"Timeout\",\n  \"apellido\": \"Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/registro",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "registro"
+              ]
+            },
+            "description": "Usuarios.Api (en Development) introduce una latencia de 7s para timeout.test@distribuida.com, superando el Timeout de 5s de HttpClient. Auth.Api captura TaskCanceledException, compensa AuthDB y responde 503 Service Unavailable."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07 - Seguridad Interna y Cambio de Clave",
+      "item": [
+        {
+          "name": "Caso 15a - Consumir Notificaciones.Api Sin Autorizacion (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 401 Unauthorized\", function () {\n    pm.response.to.have.status(401);\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinatario\": \"alguien@correo.com\",\n  \"asunto\": \"Prueba no autorizada\",\n  \"contenido\": \"Mensaje\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlNotificaciones}}/api/Notificaciones/enviar",
+              "host": [
+                "{{baseUrlNotificaciones}}"
+              ],
+              "path": [
+                "api",
+                "Notificaciones",
+                "enviar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 15b - Consumir Notificaciones.Api Con API Key Valida (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {\n    pm.response.to.have.status(200);\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Internal-ApiKey",
+                "value": "{{apiKeyNotificaciones}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinatario\": \"{{emailRecuperacionReal}}\",\n  \"asunto\": \"NotificaciÃ³n Interna de Prueba\",\n  \"contenido\": \"Este es un mensaje autorizado entre microservicios.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlNotificaciones}}/api/Notificaciones/enviar",
+              "host": [
+                "{{baseUrlNotificaciones}}"
+              ],
+              "path": [
+                "api",
+                "Notificaciones",
+                "enviar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 15c - Consumir Notificaciones.Api Con API Key Invalida (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 403 Forbidden\", function () {\n    pm.response.to.have.status(403);\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Internal-ApiKey",
+                "value": "clave_interna_incorrecta"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinatario\": \"alguien@correo.com\",\n  \"asunto\": \"Prueba API Key invalida\",\n  \"contenido\": \"Mensaje bloqueado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlNotificaciones}}/api/Notificaciones/enviar",
+              "host": [
+                "{{baseUrlNotificaciones}}"
+              ],
+              "path": [
+                "api",
+                "Notificaciones",
+                "enviar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 15d - Consultar Bitacora de Notificaciones (Sin Tokens Expuestos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {\n    pm.response.to.have.status(200);\n});\nvar data = pm.response.json();\npm.test(\"BitÃ¡cora devuelve registros y no expone tokens reales\", function () {\n    pm.expect(data).to.be.an('array');\n    var raw = JSON.stringify(data);\n    pm.expect(raw).to.not.match(/token=[a-f0-9]{32}/i);\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-ApiKey",
+                "value": "{{apiKeyNotificaciones}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrlNotificaciones}}/api/Notificaciones/historial",
+              "host": [
+                "{{baseUrlNotificaciones}}"
+              ],
+              "path": [
+                "api",
+                "Notificaciones",
+                "historial"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 16a - Cambiar ContraseÃ±a Con Contraseña Actual Incorrecta (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400 Bad Request\", function () {\n    pm.response.to.have.status(400);\n});\npm.test(\"Mensaje indica que la clave actual es incorrecta\", function () {\n    var data = pm.response.json();\n    pm.expect(data.mensaje).to.include(\"incorrecta\");\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"ClaveIncorrectaQueNoEs\",\n  \"newPassword\": \"NuevaClaveSegura2026*\"\n}",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/cambiar-password",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "cambiar-password"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 16b - Cambiar ContraseÃ±a Con ContraseÃ±a Actual Correcta (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Cliente123*Seguro\",\n  \"newPassword\": \"NuevaClaveSegura2026*\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/cambiar-password",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "cambiar-password"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Caso 16c - Restaurar ContraseÃ±a Original del Cliente (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code es 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"NuevaClaveSegura2026*\",\n  \"newPassword\": \"Cliente123*Seguro\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrlAuth}}/api/Auth/cambiar-password",
+              "host": [
+                "{{baseUrlAuth}}"
+              ],
+              "path": [
+                "api",
+                "Auth",
+                "cambiar-password"
+              ]
+            },
+            "description": "Restaura Cliente123*Seguro despuÃ©s del Caso 16b para que la cuenta cliente.prueba@distribuida.com quede lista para volver a ejecutar toda la colecciÃ³n desde el principio."
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "var baseUrl = pm.variables.get(\"baseUrlAuth\") || \"https://localhost:7001\";",
+              "if (!pm.variables.get(\"tokenCliente\")) {",
+              "    pm.sendRequest({",
+              "        url: baseUrl + \"/api/Auth/login\",",
+              "        method: \"POST\",",
+              "        header: { \"Content-Type\": \"application/json\" },",
+              "        body: { mode: \"raw\", raw: JSON.stringify({ email: \"cliente.prueba@distribuida.com\", password: \"Cliente123*Seguro\" }) }",
+              "    }, function (err, res) {",
+              "        if (!err && res && res.code === 200) {",
+              "            var d = res.json();",
+              "            if (d.token) {",
+              "                pm.environment.set(\"tokenCliente\", d.token);",
+              "                pm.collectionVariables.set(\"tokenCliente\", d.token);",
+              "            }",
+              "        }",
+              "    });",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrlAuth",
+      "value": "https://localhost:7001"
+    },
+    {
+      "key": "baseUrlUsuarios",
+      "value": "https://localhost:7002"
+    },
+    {
+      "key": "baseUrlNotificaciones",
+      "value": "https://localhost:7003"
+    },
+    {
+      "key": "apiKeyNotificaciones",
+      "value": "Distribuida_Secret_ApiKey_2026_AA01"
+    },
+    {
+      "key": "emailRecuperacionReal",
+      "value": "cliente.prueba@distribuida.com"
+    },
+    {
+      "key": "nuevoClienteEmail",
+      "value": "cliente.prueba@distribuida.com"
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenCliente",
+      "value": ""
+    },
+    {
+      "key": "tokenRecuperado",
+      "value": ""
+    },
+    {
+      "key": "clienteId",
+      "value": ""
+    },
+    {
+      "key": "resetToken",
+      "value": ""
+    },
+    {
+      "key": "lastUsedResetToken",
+      "value": ""
+    },
+    {
+      "key": "bloqueoTestEmail",
+      "value": ""
+    },
+    {
+      "key": "auth_secret_0st5",
+      "secret": true
+    }
+  ]
+}

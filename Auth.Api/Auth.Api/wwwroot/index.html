@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seguridad Distribuida - AA01</title>
+    <script src="https://accounts.google.com/gsi/client" async defer onload="initGoogleSignIn()" onerror="mostrarFallbackGoogle()"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); max-width: 540px; width: 100%; }
+        h1 { font-size: 22px; color: #1a73e8; margin-bottom: 8px; text-align: center; }
+        p.subtitle { font-size: 14px; color: #5f6368; margin-bottom: 24px; text-align: center; }
+        .section { margin-bottom: 22px; padding: 18px; background: #f8f9fa; border-radius: 8px; border: 1px solid #e8eaed; }
+        .section:last-child { margin-bottom: 0; }
+        .section-title { font-size: 15px; font-weight: 600; color: #202124; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .btn { display: inline-block; width: 100%; padding: 11px 14px; border: none; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer; text-align: center; text-decoration: none; transition: 0.2s; }
+        .btn-primary { background: #1a73e8; color: white; }
+        .btn-primary:hover { background: #1557b0; }
+        .btn-success { background: #137333; color: white; margin-top: 10px; }
+        .btn-success:hover { background: #0d5626; }
+        .btn-copy { background: #e8f0fe; color: #1a73e8; margin-top: 8px; font-size: 13px; padding: 8px 12px; }
+        .btn-copy:hover { background: #d2e3fc; }
+        .btn-outline { background: white; color: #1a73e8; border: 1px solid #dadce0; margin-top: 10px; }
+        .btn-outline:hover { background: #f1f3f4; }
+        .btn-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 280px; margin: 0 auto 12px auto; padding: 10px 16px; background: white; color: #3c4043; border: 1px solid #dadce0; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn-google:hover { background: #f8f9fa; border-color: #c6c6c6; }
+        input[type="text"], input[type="email"] { width: 100%; padding: 10px 12px; border: 1px solid #dadce0; border-radius: 6px; font-size: 14px; margin-bottom: 10px; }
+        .result-box { display: none; margin-top: 14px; padding: 12px; border-radius: 6px; font-size: 13px; word-break: break-all; }
+        .result-box.success { background: #e6f4ea; border: 1px solid #ceead6; color: #137333; }
+        .result-box.info { background: #e8f0fe; border: 1px solid #d2e3fc; color: #1967d2; }
+        .result-box.error { background: #fce8e6; border: 1px solid #fad2cf; color: #c5221f; }
+        pre { background: #202124; color: #8ab4f8; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin-top: 8px; max-height: 160px; white-space: pre-wrap; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; background: #e8f0fe; color: #1a73e8; }
+        .hint { font-size: 12px; color: #5f6368; margin-top: 8px; line-height: 1.4; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Sistema Distribuido de Seguridad</h1>
+        <p class="subtitle">AA01 - Autenticacion Centralizada y Gestion de Identidad</p>
+
+        <!-- Seccion 1: Google OpenID Connect -->
+        <div class="section">
+            <div class="section-title">
+                <span>🔐 Autenticacion Externa con Google</span>
+                <span class="badge">OpenID Connect</span>
+            </div>
+            <p style="font-size: 13px; color: #5f6368; margin-bottom: 14px;">
+                Permite verificar el ID Token emitido por Google, vincular la cuenta por <code>sub</code> e intercambiarlo por un JWT local con rol <strong>Cliente</strong>.
+            </p>
+
+            <!-- Boton oficial de Google Identity -->
+            <div id="googleBtnContainer" style="display: flex; justify-content: center; margin-bottom: 12px; min-height: 44px;"></div>
+            <button type="button" id="googleFallbackBtn" class="btn-google" onclick="accionBotonGoogleFallback()">
+                <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                <span>Ingresar con Google</span>
+            </button>
+
+            <!-- Entrada manual de ID Token para pruebas de laboratorio -->
+            <input type="text" id="manualGoogleToken" placeholder="O pegue un Google IdToken de prueba aqui..." autocomplete="off">
+            <button class="btn btn-primary" onclick="enviarTokenGoogleManual()">Verificar Token en Auth.Api</button>
+
+            <div id="googleResult" class="result-box"></div>
+        </div>
+
+        <!-- Seccion 2: Solicitar Recuperacion de Contrasena -->
+        <div class="section">
+            <div class="section-title">
+                <span>🔑 Recuperacion de Contrasena</span>
+                <span class="badge">Correo Real / SMTP</span>
+            </div>
+            <p style="font-size: 13px; color: #5f6368; margin-bottom: 12px;">
+                Ingrese el correo de su cuenta registrada para enviar un enlace funcional de restablecimiento a su bandeja de entrada.
+            </p>
+            <input type="email" id="recoveryEmail" placeholder="Correo de la cuenta (ej: tucorreo@gmail.com)" autocomplete="email">
+            <button class="btn btn-primary" onclick="solicitarTokenRecuperacion()">Enviar Enlace de Recuperacion</button>
+
+            <div id="recoveryResult" class="result-box"></div>
+        </div>
+
+        <!-- Seccion 3: Accesos y Swagger -->
+        <div class="section">
+            <div class="section-title">
+                <span>🛠️ Herramientas y Restablecimiento</span>
+            </div>
+            <a href="/swagger" target="_blank" class="btn btn-outline">Abrir Documentacion Swagger (Auth.Api)</a>
+            <a href="/reset-password.html" class="btn btn-outline">Abrir Formulario de Restablecimiento de Clave</a>
+        </div>
+    </div>
+
+    <script>
+        const GOOGLE_CLIENT_ID = "447845748971-9dt9hkks3kteetep6qsds4j2plp390m7.apps.googleusercontent.com";
+        let googleInitialized = false;
+
+        function initGoogleSignIn() {
+            if (googleInitialized || !window.google || !google.accounts || !google.accounts.id) return;
+            googleInitialized = true;
+            google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: handleCredentialResponse,
+                auto_select: false
+            });
+            const container = document.getElementById('googleBtnContainer');
+            google.accounts.id.renderButton(container, {
+                type: 'standard',
+                theme: 'outline',
+                size: 'large',
+                text: 'signin_with',
+                shape: 'rectangular',
+                logo_alignment: 'left',
+                width: 280
+            });
+            setTimeout(() => {
+                const fallbackBtn = document.getElementById('googleFallbackBtn');
+                if (container.querySelector('iframe')) {
+                    if (fallbackBtn) fallbackBtn.style.display = 'none';
+                } else {
+                    mostrarFallbackGoogle();
+                }
+            }, 800);
+        }
+
+        function mostrarFallbackGoogle() {
+            const fallbackBtn = document.getElementById('googleFallbackBtn');
+            if (fallbackBtn) fallbackBtn.style.display = 'flex';
+        }
+
+        function accionBotonGoogleFallback() {
+            if (window.google && google.accounts && google.accounts.id) {
+                initGoogleSignIn();
+                google.accounts.id.prompt();
+                return;
+            }
+            const resultBox = document.getElementById('googleResult');
+            resultBox.style.display = 'block';
+            resultBox.className = 'result-box info';
+            const esHttps = window.location.protocol === 'https:';
+            resultBox.innerHTML = esHttps
+                ? '<strong>No se pudo cargar el script de Google Identity:</strong> Verifique su conexión a internet o desactive el bloqueo de rastreadores para <code>accounts.google.com</code> y recargue la página.'
+                : '<strong>Abra esta página con HTTPS:</strong> Google Identity requiere origen autorizado en <a href="https://localhost:7001/">https://localhost:7001/</a>.';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initGoogleSignIn();
+            setTimeout(initGoogleSignIn, 1000);
+        });
+
+        async function handleCredentialResponse(response) {
+            console.log("ID Token de Google recibido:", response.credential);
+            await procesarTokenGoogle(response.credential);
+        }
+
+        async function enviarTokenGoogleManual() {
+            const token = document.getElementById('manualGoogleToken').value.trim();
+            if (!token) {
+                alert("Por favor ingrese o pegue un token de Google.");
+                return;
+            }
+            await procesarTokenGoogle(token);
+        }
+
+        async function procesarTokenGoogle(idToken) {
+            const resultBox = document.getElementById('googleResult');
+            resultBox.style.display = 'block';
+            resultBox.className = 'result-box';
+            resultBox.innerHTML = 'Enviando token a <code>/api/Auth/google</code>...';
+
+            try {
+                const res = await fetch('/api/Auth/google', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ idToken: idToken })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    resultBox.className = 'result-box success';
+                    resultBox.innerHTML = `<strong>Autenticacion con Google Exitosa!</strong><br>
+                                           Correo: <b>${escapeHtml(data.email || '')}</b><br>
+                                           Rol asignado: <b>${escapeHtml(data.rol)}</b><br>
+                                           Usuario ID: <b>${escapeHtml(data.usuarioId)}</b><br>
+                                           JWT Local Emitido (para Postman / Swagger):
+                                           <pre id="jwtLocalPre">${escapeHtml(data.token)}</pre>
+                                           <button type="button" class="btn btn-copy" onclick="copiarElemento('jwtLocalPre', this)">Copiar JWT Local</button>`;
+
+                    // Prellenar correo en la seccion de recuperacion para facilitar pruebas
+                    const recoveryInput = document.getElementById('recoveryEmail');
+                    if (recoveryInput && !recoveryInput.value.trim() && data.email) {
+                        recoveryInput.value = data.email;
+                    }
+                } else {
+                    resultBox.className = 'result-box error';
+                    resultBox.innerHTML = `<strong>Error de validacion:</strong><br>${escapeHtml(data.mensaje || JSON.stringify(data))}`;
+                }
+            } catch (err) {
+                resultBox.className = 'result-box error';
+                resultBox.innerHTML = `<strong>Error de conexion:</strong> ${escapeHtml(err.message)}`;
+            }
+        }
+
+        async function solicitarTokenRecuperacion() {
+            const email = document.getElementById('recoveryEmail').value.trim();
+            const resultBox = document.getElementById('recoveryResult');
+
+            if (!email) {
+                alert("Por favor ingrese el correo electronico de la cuenta.");
+                return;
+            }
+
+            resultBox.style.display = 'block';
+            resultBox.className = 'result-box info';
+            resultBox.innerHTML = 'Solicitando token a <code>/api/Auth/solicitar-recuperacion</code>...';
+
+            try {
+                const res = await fetch('/api/Auth/solicitar-recuperacion', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    resultBox.className = 'result-box error';
+                    resultBox.innerHTML = `<strong>Error:</strong> ${escapeHtml(data.mensaje || JSON.stringify(data))}`;
+                    return;
+                }
+
+                if (data.tokenRecuperacion) {
+                    const resetUrl = `/reset-password.html?token=${encodeURIComponent(data.tokenRecuperacion)}`;
+                    resultBox.className = 'result-box success';
+                    resultBox.innerHTML = `<strong>Solicitud procesada!</strong><br>
+                                           ${escapeHtml(data.mensaje)}<br><br>
+                                           <strong>Token de Recuperacion (valido 15 min):</strong>
+                                           <pre id="resetTokenPre">${escapeHtml(data.tokenRecuperacion)}</pre>
+                                           <button type="button" class="btn btn-copy" onclick="copiarElemento('resetTokenPre', this)">Copiar Token de Recuperacion</button>
+                                           <a href="${resetUrl}" class="btn btn-success">Ir a Cambiar Contrasena con este Token →</a>`;
+                } else {
+                    resultBox.className = 'result-box info';
+                    resultBox.innerHTML = `<strong>Respuesta del servidor:</strong><br>
+                                           ${escapeHtml(data.mensaje)}
+                                           <p class="hint">Si no se mostro el token aqui, revise su correo (si SMTP real esta activo), o verifique que la cuenta exista en <code>AuthDB</code> y que <code>Notificaciones.Api</code> este encendido.</p>`;
+                }
+            } catch (err) {
+                resultBox.className = 'result-box error';
+                resultBox.innerHTML = `<strong>Error de conexion:</strong> ${escapeHtml(err.message)}`;
+            }
+        }
+
+        async function copiarElemento(elementId, btn) {
+            const texto = document.getElementById(elementId)?.innerText || '';
+            if (!texto) return;
+            try {
+                await navigator.clipboard.writeText(texto);
+                const original = btn.innerText;
+                btn.innerText = 'Copiado!';
+                setTimeout(() => { btn.innerText = original; }, 1800);
+            } catch {
+                alert('Copie manualmente el texto del recuadro.');
+            }
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+    </script>
+</body>
+</html>

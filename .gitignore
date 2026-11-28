@@ -1,0 +1,23 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# Secretos y configuraciones sensibles locales
+secrets.json
+*.secrets.json
+appsettings.Local.json
+appsettings.Production.json
+
+# Archivos temporales y del sistema
+Thumbs.db
+.DS_Store
+*.log
